@@ -1,0 +1,8 @@
+
+target/
+.env
+*.log
+backend-log.txt
+startup-error.txt
+.git/
+.idea/
