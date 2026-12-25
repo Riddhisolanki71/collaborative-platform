@@ -1,3 +1,4 @@
+
 package com.collabplatform.service;
 
 import com.collabplatform.dto.comment.CommentRequest;
@@ -31,7 +32,10 @@ public class CommentService {
     @Transactional
     public CommentResponse addComment(Long taskId, CommentRequest request, Long authorId) {
         Task task = taskService.findTaskOrThrow(taskId);
-        ProjectMember membership = projectService.requireMembership(task.getProject().getId(), authorId);
+
+        ProjectMember membership =
+                projectService.requireMembership(task.getProject().getId(), authorId);
+
         User author = membership.getUser();
 
         Comment comment = Comment.builder()
@@ -39,32 +43,83 @@ public class CommentService {
                 .author(author)
                 .content(request.getContent())
                 .build();
+
         comment = commentRepository.save(comment);
 
-        activityService.record(task.getProject(), author, task, ActivityType.COMMENT_ADDED,
-                author.getName() + " commented on \"" + task.getTitle() + "\".");
+        activityService.record(
+                task.getProject(),
+                author,
+                task,
+                ActivityType.COMMENT_ADDED,
+                author.getName() + " commented on \"" + task.getTitle() + "\"."
+        );
 
-        // Notify the assignee and the task creator (if different from the commenter) that a new comment landed.
-        notifyIfDifferent(task.getAssignee(), author, task, "commented on a task assigned to you");
-        notifyIfDifferent(task.getCreator(), author, task, "commented on a task you created");
+        // Notify the assignee, if they are not the author.
+        notifyIfDifferent(
+                task.getAssignee(),
+                author,
+                task,
+                "commented on a task assigned to you"
+        );
+
+        // Notify the creator only if they are different from the assignee.
+        // This prevents duplicate notifications when both roles belong to one user.
+        if (task.getCreator() != null &&
+                (task.getAssignee() == null ||
+                 !task.getCreator().getId().equals(task.getAssignee().getId()))) {
+
+            notifyIfDifferent(
+                    task.getCreator(),
+                    author,
+                    task,
+                    "commented on a task you created"
+            );
+        }
 
         CommentResponse response = toResponse(comment);
-        eventPublisher.publishToProject(task.getProject().getId(), WsEventType.COMMENT_ADDED, response);
+
+        eventPublisher.publishToProject(
+                task.getProject().getId(),
+                WsEventType.COMMENT_ADDED,
+                response
+        );
+
         return response;
     }
 
+    @Transactional(readOnly = true)
     public List<CommentResponse> listForTask(Long taskId, Long userId) {
+
         Task task = taskService.findTaskOrThrow(taskId);
-        projectService.requireMembership(task.getProject().getId(), userId);
-        return commentRepository.findByTaskIdOrderByCreatedAtAsc(taskId).stream()
+
+        projectService.requireMembership(
+                task.getProject().getId(),
+                userId
+        );
+
+        return commentRepository
+                .findByTaskIdOrderByCreatedAtAsc(taskId)
+                .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
-    private void notifyIfDifferent(User recipient, User author, Task task, String verb) {
-        if (recipient != null && !recipient.getId().equals(author.getId())) {
-            notificationService.notify(recipient, task.getProject(), task, NotificationType.COMMENT_ADDED,
-                    author.getName() + " " + verb + ": \"" + task.getTitle() + "\".");
+    private void notifyIfDifferent(
+            User recipient,
+            User author,
+            Task task,
+            String verb
+    ) {
+        if (recipient != null &&
+                !recipient.getId().equals(author.getId())) {
+
+            notificationService.notify(
+                    recipient,
+                    task.getProject(),
+                    task,
+                    NotificationType.COMMENT_ADDED,
+                    author.getName() + " " + verb + ": \"" + task.getTitle() + "\"."
+            );
         }
     }
 

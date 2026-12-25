@@ -59,6 +59,7 @@ public class ProjectService {
         return toResponse(project, ProjectRole.OWNER);
     }
 
+    @Transactional(readOnly = true)
     public List<ProjectResponse> listForUser(Long userId) {
         return projectRepository.findAllForUser(userId).stream()
                 .map(p -> {
@@ -69,6 +70,7 @@ public class ProjectService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public ProjectResponse getProject(Long projectId, Long userId) {
         Project project = findProjectOrThrow(projectId);
         ProjectMember membership = requireMembership(projectId, userId);
@@ -156,6 +158,7 @@ public class ProjectService {
         eventPublisher.publishToProject(projectId, WsEventType.MEMBER_REMOVED, memberUserId);
     }
 
+    @Transactional(readOnly = true)
     public List<ProjectMemberResponse> listMembers(Long projectId, Long userId) {
         requireMembership(projectId, userId);
         return projectMemberRepository.findByProjectId(projectId).stream()

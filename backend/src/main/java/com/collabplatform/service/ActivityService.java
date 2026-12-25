@@ -40,7 +40,7 @@ public class ActivityService {
 
         eventPublisher.publishToProject(project.getId(), WsEventType.ACTIVITY_CREATED, toResponse(activity));
     }
-
+    @Transactional(readOnly = true)
     public List<ActivityResponse> listForProject(Long projectId) {
         return activityRepository.findByProjectIdOrderByCreatedAtDesc(projectId).stream()
                 .map(this::toResponse)

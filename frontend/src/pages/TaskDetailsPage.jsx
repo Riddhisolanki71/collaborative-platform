@@ -46,8 +46,12 @@ export default function TaskDetailsPage() {
       setTask(event.payload);
     }
     if (event.type === 'COMMENT_ADDED' && event.payload.taskId === Number(taskId)) {
-      setComments((current) => [...current, event.payload]);
-    }
+  setComments((current) =>
+    current.some((comment) => comment.id === event.payload.id)
+      ? current
+      : [...current, event.payload]
+  );
+}
     if (event.type === 'TASK_DELETED' && event.payload === Number(taskId)) {
       navigate(-1);
     }
@@ -101,7 +105,11 @@ export default function TaskDetailsPage() {
     if (!newComment.trim()) return;
     try {
       const comment = await api.post(`/tasks/${taskId}/comments`, { content: newComment });
-      setComments((current) => [...current, comment]);
+      setComments((current) =>
+  current.some((item) => item.id === comment.id)
+    ? current
+    : [...current, comment]
+);
       setNewComment('');
     } catch (err) {
       setError(err.message);

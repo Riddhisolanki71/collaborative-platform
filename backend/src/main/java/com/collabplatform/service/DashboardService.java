@@ -1,5 +1,5 @@
 package com.collabplatform.service;
-
+import org.springframework.transaction.annotation.Transactional;
 import com.collabplatform.dto.dashboard.DashboardResponse;
 import com.collabplatform.dto.task.TaskResponse;
 import com.collabplatform.entity.enums.Priority;
@@ -25,6 +25,7 @@ public class DashboardService {
     private final ProjectService projectService;
     private final TaskService taskService;
 
+    @Transactional(readOnly = true)
     public DashboardResponse getDashboard(Long projectId, Long userId) {
         projectService.requireMembership(projectId, userId);
 
